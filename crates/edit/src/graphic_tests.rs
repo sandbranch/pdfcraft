@@ -1110,3 +1110,20 @@ fn more_than_a_thousand_objects_move_together() {
     move_objects(&mut doc, 0, &targets, [3.0, 4.0]).expect("every object moves");
     assert_eq!(page_graphics(&doc, 0).unwrap()[1199].rect[0], before[1199].rect[0] + 3.0);
 }
+
+/// 518.199 - 210 and 308.199 are not the same number, so these two shapes end a rounding error
+/// apart. That must not hide the page's graphics.
+#[test]
+fn shapes_that_end_a_rounding_error_apart_stay_listed() {
+    for content in [
+        "33.9102 518.199 m 45 518.199 l 65.3906 308.199 l 54.3008 308.199 l h 0 518.199 32.6992 -210 re f",
+        "40 308.199 10 210 re 0 518.199 32 -210 re f",
+        "q 33.9102 518.199 m 45 518.199 l 65.3906 308.199 l 54.3008 308.199 l h 0 518.199 32.6992 -210 re W n 0 300 100 300 re f Q",
+    ] {
+        let doc = text_page(content);
+        let graphics = page_graphics(&doc, 0).unwrap_or_else(|error| panic!("{content}: {error}"));
+        assert_eq!(graphics.len(), 1, "{content}");
+        let [_, bottom, _, top] = graphics[0].rect;
+        assert!((bottom - 308.199).abs() < 1e-6 && (top - 518.199).abs() < 1e-6, "{content}: {bottom} to {top}");
+    }
+}

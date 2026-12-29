@@ -21,6 +21,9 @@ use pdfcraft_cos::{Document, ObjRef, Object};
 use crate::EditError;
 use crate::text::content_streams;
 
+/// Bands lower than this many points, far below what shows, come from rounding.
+const MIN_BAND: f64 = 1e-9;
+
 /// The most graphics one page's inventory lists, like [`crate::images::MAX_PAGE_IMAGES`].
 pub const MAX_PAGE_GRAPHICS: usize = 100_000;
 const MAX_OPERATIONS: usize = 100_000;
@@ -1212,7 +1215,9 @@ fn visible_fill_bounds(
     let mut bounds: Option<[f64; 4]> = None;
     for band in ys.windows(2) {
         let (lo, hi) = (band[0], band[1]);
-        if hi <= lo {
+        // Heights that differ only by rounding (518.199 - 210 and 308.199) leave no band to read:
+        // its two sample lines round onto the heights themselves and see different edges.
+        if hi - lo <= MIN_BAND {
             continue;
         }
         let y1 = lo + (hi - lo) * 0.25;
